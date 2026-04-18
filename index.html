@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LabBot — Central de Comandos</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Exo+2:wght@300;400;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a0f;
+    --panel: #0a1520;
+    --border: #0e2a3a;
+    --accent: #00e5ff;
+    --accent2: #00ff99;
+    --accent3: #ff4d6d;
+    --text: #cce8f0;
+    --muted: #4a7a8a;
+    --glow: 0 0 12px #00e5ff55;
+    --glow2: 0 0 12px #00ff9955;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Exo 2', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Scan line */
+  body::after {
+    content: '';
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scan 4s linear infinite;
+    z-index: 100;
+    opacity: 0.5;
+  }
+  @keyframes scan {
+    0%   { top: 0; }
+    100% { top: 100vh; }
+  }
+
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 980px;
+    margin: 0 auto;
+    padding: 40px 20px 80px;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    margin-bottom: 60px;
+    position: relative;
+  }
+
+  .logo-ring {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 90px; height: 90px;
+    border-radius: 50%;
+    border: 2px solid var(--accent);
+    box-shadow: var(--glow), inset 0 0 20px #00e5ff18;
+    margin-bottom: 20px;
+    position: relative;
+    animation: pulse-ring 2.5s ease-in-out infinite;
+  }
+  @keyframes pulse-ring {
+    0%,100% { box-shadow: var(--glow), inset 0 0 20px #00e5ff18; }
+    50%      { box-shadow: 0 0 28px #00e5ffaa, inset 0 0 30px #00e5ff28; }
+  }
+
+  .logo-ring svg { width: 44px; height: 44px; }
+
+  h1 {
+    font-size: clamp(2.4rem, 7vw, 4rem);
+    font-weight: 900;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+  }
+
+  .tagline {
+    margin-top: 10px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.85rem;
+    color: var(--muted);
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+  }
+
+  .tagline span {
+    color: var(--accent2);
+  }
+
+  /* SECTION TITLES */
+  .section-label {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, var(--border), transparent);
+  }
+
+  /* COMMAND GRID */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 14px;
+    margin-bottom: 40px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color .25s, transform .2s;
+    cursor: default;
+  }
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 3px; height: 100%;
+    background: var(--accent-bar, var(--accent));
+    border-radius: 3px 0 0 3px;
+  }
+  .card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: var(--glow);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 8px;
+  }
+
+  .cmd-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    background: rgba(0,229,255,0.1);
+    border: 1px solid rgba(0,229,255,0.25);
+    color: var(--accent);
+    border-radius: 6px;
+    padding: 3px 9px;
+    white-space: nowrap;
+    letter-spacing: 0.05em;
+  }
+
+  .cmd-badge.red   { background: rgba(255,77,109,.1); border-color: rgba(255,77,109,.3); color: var(--accent3); }
+  .cmd-badge.green { background: rgba(0,255,153,.08); border-color: rgba(0,255,153,.25); color: var(--accent2); }
+  .cmd-badge.warn  { background: rgba(255,200,0,.08); border-color: rgba(255,200,0,.25);  color: #ffc800; }
+
+  .card-title {
+    font-weight: 700;
+    font-size: 0.95rem;
+    color: #e0f4ff;
+  }
+
+  .card-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  .card-desc code {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.78rem;
+    background: rgba(0,229,255,0.07);
+    color: var(--accent2);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  /* Tags on-off */
+  .tags {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .tag {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.65rem;
+    padding: 2px 7px;
+    border-radius: 4px;
+    letter-spacing: 0.08em;
+    border: 1px solid;
+  }
+  .tag.on  { color: var(--accent2); border-color: var(--accent2); background: rgba(0,255,153,.07); }
+  .tag.off { color: var(--accent3); border-color: var(--accent3); background: rgba(255,77,109,.07); }
+  .tag.adm { color: #ffc800;        border-color: #ffc800;        background: rgba(255,200,0,.07); }
+
+  /* PAIRING CODE SECTION */
+  .pair-box {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 28px;
+    margin-bottom: 40px;
+    position: relative;
+    overflow: hidden;
+  }
+  .pair-box::after {
+    content: '';
+    position: absolute;
+    top: -60px; right: -60px;
+    width: 200px; height: 200px;
+    background: radial-gradient(circle, rgba(0,229,255,0.06) 0%, transparent 70%);
+    pointer-events: none;
+  }
+
+  .pair-title {
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--accent);
+    margin-bottom: 6px;
+  }
+  .pair-desc {
+    font-size: 0.83rem;
+    color: var(--muted);
+    margin-bottom: 16px;
+    line-height: 1.6;
+  }
+
+  .code-block {
+    background: #030a10;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 18px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.8rem;
+    color: #a0d4e0;
+    overflow-x: auto;
+    line-height: 1.7;
+    white-space: pre;
+  }
+
+  .code-block .kw  { color: var(--accent); }
+  .code-block .str { color: var(--accent2); }
+  .code-block .num { color: #ffc800; }
+  .code-block .cmt { color: #2e5060; }
+
+  /* STATUS bar */
+  .status-bar {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 20px;
+    margin-bottom: 40px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.75rem;
+  }
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--muted);
+  }
+  .dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    animation: blink 1.4s ease-in-out infinite;
+  }
+  .dot.green { background: var(--accent2); }
+  .dot.blue  { background: var(--accent); }
+  .dot.red   { background: var(--accent3); }
+  @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* FOOTER */
+  footer {
+    text-align: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--muted);
+    letter-spacing: 0.15em;
+    padding-top: 20px;
+    border-top: 1px solid var(--border);
+  }
+  footer span { color: var(--accent2); }
+
+  /* Animations */
+  .card { animation: fadeUp .4s ease both; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(18px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .card:nth-child(1) { animation-delay: .05s }
+  .card:nth-child(2) { animation-delay: .09s }
+  .card:nth-child(3) { animation-delay: .13s }
+  .card:nth-child(4) { animation-delay: .17s }
+  .card:nth-child(5) { animation-delay: .21s }
+  .card:nth-child(6) { animation-delay: .25s }
+  .card:nth-child(7) { animation-delay: .29s }
+  .card:nth-child(8) { animation-delay: .33s }
+  .card:nth-child(9) { animation-delay: .37s }
+  .card:nth-child(10){ animation-delay: .41s }
+  .card:nth-child(11){ animation-delay: .45s }
+  .card:nth-child(12){ animation-delay: .49s }
+  .card:nth-child(13){ animation-delay: .53s }
+  .card:nth-child(14){ animation-delay: .57s }
+  .card:nth-child(15){ animation-delay: .61s }
+  .card:nth-child(16){ animation-delay: .65s }
+  .card:nth-child(17){ animation-delay: .69s }
+  .card:nth-child(18){ animation-delay: .73s }
+</style>
+</head>
+<body>
+<div class="wrapper">
+
+  <!-- HEADER -->
+  <header>
+    <div class="logo-ring">
+      <svg viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <circle cx="22" cy="22" r="20" stroke="#00e5ff" stroke-width="1.5"/>
+        <circle cx="22" cy="22" r="12" stroke="#00ff99" stroke-width="1" stroke-dasharray="3 3"/>
+        <circle cx="22" cy="22" r="5" fill="#00e5ff"/>
+        <line x1="22" y1="2" x2="22" y2="8"  stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="22" y1="36" x2="22" y2="42" stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="2"  y1="22" x2="8"  y2="22" stroke="#00e5ff" stroke-width="1.5"/>
+        <line x1="36" y1="22" x2="42" y2="22" stroke="#00e5ff" stroke-width="1.5"/>
+      </svg>
+    </div>
+    <h1>LabBot</h1>
+    <p class="tagline">Central de Comandos &nbsp;|&nbsp; <span>v2.0</span> &nbsp;|&nbsp; WhatsApp Bot</p>
+  </header>
+
+  <!-- STATUS -->
+  <div class="status-bar">
+    <div class="status-item"><div class="dot green"></div>Sistema Online</div>
+    <div class="status-item"><div class="dot blue"></div>18 Comandos Ativos</div>
+    <div class="status-item"><div class="dot red"></div>Somente ADMs</div>
+    <div class="status-item"><div class="dot green"></div>Pairing Code: Ativo</div>
+  </div>
+
+  <!-- PAIRING CODE -->
+  <div class="section-label">🔗 Conexão — Pairing Code</div>
+  <div class="pair-box">
+    <div class="pair-title">Como conectar o LabBot</div>
+    <div class="pair-desc">Use o Pairing Code para conectar sem precisar escanear QR. Execute o bot e insira o código gerado no WhatsApp em <strong>Dispositivos Vinculados → Vincular com número de telefone</strong>.</div>
+    <div class="code-block"><span class="cmt">// Estrutura de inicialização com Pairing Code (Baileys)</span>
+<span class="kw">const</span> { makeWASocket, useMultiFileAuthState } = <span class="kw">require</span>(<span class="str">'@whiskeysockets/baileys'</span>)
+
+<span class="kw">async function</span> conectar() {
+  <span class="kw">const</span> { state, saveCreds } = <span class="kw">await</span> useMultiFileAuthState(<span class="str">'./auth'</span>)
+
+  <span class="kw">const</span> sock = makeWASocket({
+    auth: state,
+    printQRInTerminal: <span class="num">false</span>,   <span class="cmt">// desativa QR</span>
+  })
+
+  <span class="cmt">// Gera o Pairing Code</span>
+  <span class="kw">if</span> (!sock.authState.creds.registered) {
+    <span class="kw">const</span> numero = <span class="str">'258XXXXXXXXX'</span>   <span class="cmt">// seu número c/ DDI</span>
+    <span class="kw">const</span> code = <span class="kw">await</span> sock.requestPairingCode(numero)
+    console.log(<span class="str">`🔑 Pairing Code: <span class="num">${code}</span>`</span>)
+  }
+
+  sock.ev.on(<span class="str">'creds.update'</span>, saveCreds)
+}
+
+conectar()
+</div>
+  </div>
+
+  <!-- MODERAÇÃO -->
+  <div class="section-label">🛡️ Moderação</div>
+  <div class="grid">
+
+    <div class="card" style="--accent-bar:#ff4d6d">
+      <div class="card-head">
+        <span class="cmd-badge red">!mute</span>
+        <span class="card-title">Silenciar Usuário</span>
+      </div>
+      <div class="card-desc">Apaga automaticamente todas as mensagens do usuário mutado enquanto o mute estiver ativo. Use <code>!unmute @user</code> para desativar.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card" style="--accent-bar:#ff4d6d">
+      <div class="card-head">
+        <span class="cmd-badge red">!ban</span>
+        <span class="card-title">Remover Usuário</span>
+      </div>
+      <div class="card-desc">Remove o usuário marcado do grupo. O bot verifica automaticamente se o alvo é ADM — se for, o ban é bloqueado com aviso.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card" style="--accent-bar:#ffc800">
+      <div class="card-head">
+        <span class="cmd-badge warn">!advertir</span>
+        <span class="card-title">Sistema de Advertências</span>
+      </div>
+      <div class="card-desc">Adiciona 1 advertência ao usuário marcado. Ao atingir <code>3 advertências</code>, o bot aplica ban automático sem necessidade de comando.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card" style="--accent-bar:#ff4d6d">
+      <div class="card-head">
+        <span class="cmd-badge red">!delete</span>
+        <span class="card-title">Deletar Mensagem</span>
+      </div>
+      <div class="card-desc">Responda qualquer mensagem com <code>!delete</code> para que o bot apague a mensagem do usuário respondido.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+  </div>
+
+  <!-- PROTEÇÕES -->
+  <div class="section-label">🔒 Proteções Automáticas</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!antilink</span>
+        <span class="card-title">Anti-Link</span>
+      </div>
+      <div class="card-desc">Remove qualquer link enviado no grupo. Ative com <code>!antilink on</code> e desative com <code>!antilink off</code>.</div>
+      <div class="tags"><span class="tag on">ON</span><span class="tag off">OFF</span><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!antispam</span>
+        <span class="card-title">Anti-Spam</span>
+      </div>
+      <div class="card-desc">Detecta quando um usuário envia a mesma mensagem <code>5×</code> e o remove automaticamente. Use <code>!antispam on/off</code>.</div>
+      <div class="tags"><span class="tag on">ON</span><span class="tag off">OFF</span><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!antiestrangeiro</span>
+        <span class="card-title">Anti-Estrangeiro</span>
+      </div>
+      <div class="card-desc">Remove usuários cujo número <strong>não começa com +258</strong> (Moçambique). Remove os existentes e bloqueia entradas novas.</div>
+      <div class="tags"><span class="tag on">ON</span><span class="tag off">OFF</span><span class="tag adm">ADM</span></div>
+    </div>
+
+  </div>
+
+  <!-- BOAS-VINDAS & GRUPO -->
+  <div class="section-label">🎉 Boas-Vindas & Grupo</div>
+  <div class="grid">
+
+    <div class="card" style="--accent-bar:#00ff99">
+      <div class="card-head">
+        <span class="cmd-badge green">!boasvindas</span>
+        <span class="card-title">Boas-Vindas</span>
+      </div>
+      <div class="card-desc">Dispara mensagem automática quando alguém entra, com foto de perfil do usuário, seu nome e nome do grupo. Use <code>!boasvindas on/off</code>.</div>
+      <div class="tags"><span class="tag on">ON</span><span class="tag off">OFF</span><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card" style="--accent-bar:#00ff99">
+      <div class="card-head">
+        <span class="cmd-badge green">!fechar</span>
+        <span class="card-title">Fechar Grupo</span>
+      </div>
+      <div class="card-desc">Fecha o grupo imediatamente — apenas ADMs podem enviar mensagens.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card" style="--accent-bar:#00ff99">
+      <div class="card-head">
+        <span class="cmd-badge green">!abrir</span>
+        <span class="card-title">Abrir Grupo</span>
+      </div>
+      <div class="card-desc">Reabre o grupo para todos os membros enviarem mensagens.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+  </div>
+
+  <!-- AGENDAMENTO -->
+  <div class="section-label">⏰ Agendamento de Horários</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!fecharhorario</span>
+        <span class="card-title">Fechar no Horário</span>
+      </div>
+      <div class="card-desc">Agenda o fechamento automático do grupo. Exemplo: <code>!fecharhorario 23:00</code> — o bot fecha sozinho nesse horário.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!abrirhorario</span>
+        <span class="card-title">Abrir no Horário</span>
+      </div>
+      <div class="card-desc">Agenda a abertura automática do grupo. Exemplo: <code>!abrirhorario 08:00</code> — o bot abre sozinho nesse horário.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+  </div>
+
+  <!-- UTILITÁRIOS -->
+  <div class="section-label">⚡ Utilitários</div>
+  <div class="grid">
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!ping</span>
+        <span class="card-title">Ping</span>
+      </div>
+      <div class="card-desc">Envia uma mensagem e a edita para <code>Processando...</code> por 3 segundos, confirmando que o bot está ativo.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!horas</span>
+        <span class="card-title">Hora Atual</span>
+      </div>
+      <div class="card-desc">Igual ao ping — edita a mensagem por 3 segundos e depois exibe o horário atual do sistema.</div>
+    </div>
+
+    <div class="card">
+      <div class="card-head">
+        <span class="cmd-badge">!data</span>
+        <span class="card-title">Data Atual</span>
+      </div>
+      <div class="card-desc">Igual ao ping — edita a mensagem por 3 segundos e depois exibe a data atual completa.</div>
+    </div>
+
+    <div class="card" style="--accent-bar:#00ff99">
+      <div class="card-head">
+        <span class="cmd-badge green">!limpar 🧹</span>
+        <span class="card-title">Limpar Chat</span>
+      </div>
+      <div class="card-desc">Envia uma sequência de <code>2000 linhas</code> em branco para empurrar mensagens antigas para fora da visualização do grupo.</div>
+      <div class="tags"><span class="tag adm">ADM</span></div>
+    </div>
+
+  </div>
+
+  <!-- TABELA RESUMO -->
+  <div class="section-label">📋 Tabela Completa de Comandos</div>
+  <div class="pair-box">
+    <div class="code-block"><span class="cmt">══════════════════════════════════════════════════</span>
+<span class="kw">       🤖 LABBOT — LISTA DE COMANDOS COMPLETA</span>
+<span class="cmt">══════════════════════════════════════════════════</span>
+
+<span class="str">MODERAÇÃO</span>
+  <span class="kw">!mute</span> @user          → Silencia (apaga msgs do mutado)
+  <span class="kw">!unmute</span> @user        → Remove o mute
+  <span class="kw">!ban</span> @user           → Remove do grupo (verifica ADM)
+  <span class="kw">!advertir</span> @user      → +1 advertência (3 = ban auto)
+  <span class="kw">!delete</span> (resposta)   → Deleta msg respondida
+
+<span class="str">PROTEÇÕES</span>
+  <span class="kw">!antilink</span> on/off     → Bloqueia links
+  <span class="kw">!antispam</span> on/off     → Remove spam (5× mesma msg)
+  <span class="kw">!antiestrangeiro</span> on/off → Só números +258
+
+<span class="str">GRUPO</span>
+  <span class="kw"
